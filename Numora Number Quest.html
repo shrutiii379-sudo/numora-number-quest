@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Numora Number Quest</title>
+<meta name="claude:search" content="Numora Number Quest is a colourful 3x3 sliding number puzzle game by NUMORA Puzzle Studio. Slide tiles 1 to 8 into order using taps or swipes, with a move counter, timer, restart button and best-score tracking. Similar to the classic 8-puzzle or 15-puzzle.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6c3cf0">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg1:#ffe4f3; --bg2:#e0e7ff; --bg3:#d1fae5;
+  --card:rgba(255,255,255,.75); --text:#2a1f4d; --muted:#6b5f8f;
+  --board:#4b2fb8; --slot:rgba(255,255,255,.14);
+  --accent1:#7c3aed; --accent2:#ec4899; --shadow:rgba(76,29,149,.28);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg1:#1b1035; --bg2:#10163a; --bg3:#0b2a2e;
+    --card:rgba(255,255,255,.08); --text:#f3edff; --muted:#b9acdf;
+    --board:#2a1a6e; --slot:rgba(255,255,255,.08); --shadow:rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg1:#1b1035; --bg2:#10163a; --bg3:#0b2a2e;
+  --card:rgba(255,255,255,.08); --text:#f3edff; --muted:#b9acdf;
+  --board:#2a1a6e; --slot:rgba(255,255,255,.08); --shadow:rgba(0,0,0,.5);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;color:var(--text);
+  font-family:"Poppins","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+  background-attachment:fixed;
+  display:flex;flex-direction:column;align-items:center;
+  padding:16px 16px 24px;user-select:none;-webkit-user-select:none;
+  overflow-x:hidden;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:5}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.45;z-index:-1;animation:float 12s ease-in-out infinite}
+.b1{width:240px;height:240px;background:#f472b6;top:-60px;left:-60px}
+.b2{width:260px;height:260px;background:#60a5fa;bottom:-80px;right:-70px;animation-delay:-5s}
+.b3{width:180px;height:180px;background:#fbbf24;top:45%;right:-60px;animation-delay:-8s;opacity:.3}
+@keyframes float{50%{transform:translate(20px,-24px) scale(1.08)}}
+header{text-align:center;margin-top:4px}
+h1{
+  margin:0;font-size:clamp(28px,8vw,40px);font-weight:900;letter-spacing:-.5px;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2),#f59e0b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.by{margin:2px 0 0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stats{display:flex;gap:10px;width:100%;max-width:420px;margin:18px 0 16px}
+.stat{
+  flex:1;background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 18px var(--shadow);
+}
+.stat small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums}
+.board{
+  position:relative;width:min(92vw,420px);aspect-ratio:1;background:var(--board);
+  border-radius:24px;padding:8px;box-shadow:0 18px 40px var(--shadow);touch-action:none;
+}
+.grid{position:relative;width:100%;height:100%}
+.slot{position:absolute;width:33.3333%;height:33.3333%;padding:5px}
+.slot i{display:block;width:100%;height:100%;border-radius:16px;background:var(--slot)}
+.tile{
+  position:absolute;left:0;top:0;width:33.3333%;height:33.3333%;padding:5px;
+  transition:transform .22s cubic-bezier(.3,1.3,.5,1);cursor:pointer;touch-action:none;
+}
+.tile span{
+  display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  border-radius:16px;color:#fff;font-weight:800;font-size:clamp(30px,10vw,48px);
+  text-shadow:0 2px 4px rgba(0,0,0,.3);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35),0 5px 10px rgba(0,0,0,.25);
+  transition:transform .12s;
+}
+.tile:active span{transform:scale(.93)}
+.tile.ok span{outline:3px solid rgba(255,255,255,.65);outline-offset:-3px}
+.tile.pop span{animation:pop .5s ease both}
+@keyframes pop{40%{transform:scale(1.15) rotate(-4deg)}}
+.tile.nope span{animation:nope .25s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.board.locked .tile{cursor:default}
+.actions{display:flex;gap:12px;margin-top:20px;width:100%;max-width:420px}
+button{
+  font:inherit;font-weight:800;font-size:17px;border:0;border-radius:16px;padding:14px 18px;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2));flex:1;
+  box-shadow:0 8px 18px var(--shadow);transition:transform .12s;
+}
+button:active{transform:scale(.96)}
+.tip{margin:14px 0 0;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
+.overlay{
+  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(20,10,50,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:20;padding:20px;
+}
+.overlay.show{display:flex;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+.modal{
+  background:var(--bg2);color:var(--text);border-radius:28px;padding:28px 24px;text-align:center;width:100%;max-width:340px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.3,1.4,.5,1);position:relative;overflow:hidden;
+}
+@keyframes rise{from{transform:translateY(40px) scale(.85);opacity:0}}
+.modal .trophy{font-size:64px;animation:bounce 1s infinite}
+@keyframes bounce{50%{transform:translateY(-8px) rotate(6deg)}}
+.modal h2{margin:6px 0;font-size:28px}
+.modal p{margin:6px 0;color:var(--muted);font-weight:600}
+.modal .res{font-size:18px;color:var(--text);margin:14px 0 4px}
+.modal button{margin-top:16px;width:100%}
+.conf{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.tile{transition-duration:.01s}.blob,.modal .trophy{animation:none}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<header>
+  <h1>Numora Number Quest</h1>
+  <p class="by">by NUMORA Puzzle Studio</p>
+</header>
+<div class="stats">
+  <div class="stat"><small>Moves</small><b id="moves">0</b></div>
+  <div class="stat"><small>Time</small><b id="time">00:00</b></div>
+  <div class="stat"><small>Best</small><b id="best">–</b></div>
+</div>
+<div class="board" id="board"><div class="grid" id="grid"></div></div>
+<div class="actions"><button id="restart" type="button">↻ Restart</button></div>
+<p class="tip">Tap or swipe a tile next to the gap to slide it. Put 1–8 in order, with the gap in the bottom-right corner.</p>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="trophy">🏆</div>
+    <h2>You solved it!</h2>
+    <p id="msg">Brilliant puzzling!</p>
+    <div class="res" id="res"></div>
+    <p id="record"></p>
+    <button id="again" type="button">Play again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var N=3, SIZE=9;
+  var gridEl=document.getElementById('grid'), boardEl=document.getElementById('board');
+  var movesEl=document.getElementById('moves'), timeEl=document.getElementById('time'), bestEl=document.getElementById('best');
+  var overlay=document.getElementById('overlay');
+  var board=[], moves=0, seconds=0, timer=null, started=false, won=false;
+  var tiles={};
+  var BEST_KEY='numora-number-quest-best';
+
+  function getBest(){ try{ var v=localStorage.getItem(BEST_KEY); return v?JSON.parse(v):null; }catch(e){ return null; } }
+  function setBest(b){ try{ localStorage.setItem(BEST_KEY,JSON.stringify(b)); }catch(e){} }
+  function fmt(s){ var m=Math.floor(s/60), r=s%60; return (m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+  function showBest(){ var b=getBest(); bestEl.textContent=b?b.moves+' mv':'–'; }
+
+  // Build static slots and tiles once
+  for(var i=0;i<SIZE;i++){
+    var s=document.createElement('div'); s.className='slot';
+    s.style.transform='translate('+(i%N)*100+'%,'+Math.floor(i/N)*100+'%)';
+    s.innerHTML='<i></i>'; gridEl.appendChild(s);
+  }
+  for(var n=1;n<SIZE;n++){
+    var t=document.createElement('div'); t.className='tile'; t.dataset.n=n;
+    var hue=(n-1)*42+8;
+    t.innerHTML='<span style="background:linear-gradient(145deg,hsl('+hue+',92%,66%),hsl('+(hue+28)+',85%,52%))">'+n+'</span>';
+    gridEl.appendChild(t); tiles[n]=t;
+    attach(t,n);
+  }
+
+  function render(){
+    for(var p=0;p<SIZE;p++){
+      var v=board[p]; if(!v) continue;
+      tiles[v].style.transform='translate('+(p%N)*100+'%,'+Math.floor(p/N)*100+'%)';
+      tiles[v].classList.toggle('ok', v===p+1);
+    }
+    movesEl.textContent=moves; timeEl.textContent=fmt(seconds);
+  }
+
+  function isSolved(){
+    for(var i=0;i<SIZE-1;i++) if(board[i]!==i+1) return false;
+    return true;
+  }
+
+  // Shuffle by making random legal moves from the solved state => always solvable
+  function shuffle(){
+    board=[1,2,3,4,5,6,7,8,0];
+    var empty=8, prev=-1, steps=100+Math.floor(Math.random()*60);
+    do{
+      for(var k=0;k<steps;k++){
+        var opts=neighbours(empty).filter(function(x){return x!==prev;});
+        var pick=opts[Math.floor(Math.random()*opts.length)];
+        board[empty]=board[pick]; board[pick]=0; prev=empty; empty=pick;
+      }
+      steps=20;
+    }while(isSolved());
+  }
+  function neighbours(i){
+    var r=Math.floor(i/N), c=i%N, a=[];
+    if(r>0)a.push(i-N); if(r<N-1)a.push(i+N); if(c>0)a.push(i-1); if(c<N-1)a.push(i+1);
+    return a;
+  }
+
+  // Move the tile at index idx (also slides a whole row/column toward the gap)
+  function tryMove(idx){
+    if(won) return false;
+    var e=board.indexOf(0);
+    var r1=Math.floor(idx/N), c1=idx%N, r2=Math.floor(e/N), c2=e%N;
+    if(r1!==r2 && c1!==c2) return false;
+    var step = r1===r2 ? (e>idx?1:-1) : (e>idx?N:-N);
+    var cur=e;
+    while(cur!==idx){ board[cur]=board[cur-step]; cur-=step; }
+    board[idx]=0;
+    moves++;
+    if(!started){ started=true; timer=setInterval(function(){ seconds++; timeEl.textContent=fmt(seconds); },1000); }
+    render();
+    if(isSolved()) setTimeout(win,320);
+    return true;
+  }
+
+  function shake(el){ el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); if(navigator.vibrate){try{navigator.vibrate(15)}catch(e){}} }
+
+  // Touch + mouse input: tap or swipe
+  function attach(el,n){
+    var sx=0,sy=0,down=false;
+    el.addEventListener('pointerdown',function(ev){ down=true; sx=ev.clientX; sy=ev.clientY; try{el.setPointerCapture(ev.pointerId);}catch(e){} });
+    el.addEventListener('pointerup',function(ev){
+      if(!down) return; down=false;
+      var dx=ev.clientX-sx, dy=ev.clientY-sy, idx=board.indexOf(n), e=board.indexOf(0), ok;
+      if(Math.max(Math.abs(dx),Math.abs(dy))>18){
+        var dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:-1):(dy>0?N:-N);
+        var dirOk = (dir===1||dir===-1) ? (Math.floor(idx/N)===Math.floor(e/N) && (e-idx)*dir>0)
+                                         : (idx%N===e%N && (e-idx)*dir>0);
+        ok = dirOk ? tryMove(idx) : false;
+      } else ok=tryMove(idx);
+      if(!ok && !won) shake(el.firstChild);
+    });
+    el.addEventListener('pointercancel',function(){down=false;});
+  }
+
+  // Keyboard (arrow keys move the tile into the gap)
+  document.addEventListener('keydown',function(ev){
+    var e=board.indexOf(0), from;
+    if(ev.key==='ArrowUp') from=e+N; else if(ev.key==='ArrowDown') from=e-N;
+    else if(ev.key==='ArrowLeft') from=(e%N<N-1)?e+1:-1; else if(ev.key==='ArrowRight') from=(e%N>0)?e-1:-1;
+    else return;
+    ev.preventDefault();
+    if(from>=0 && from<SIZE) tryMove(from);
+  });
+
+  function win(){
+    won=true; clearInterval(timer); boardEl.classList.add('locked');
+    var k=0; for(var n=1;n<SIZE;n++){ (function(n){ setTimeout(function(){ tiles[n].classList.add('pop'); },k); })(n); k+=60; }
+    var b=getBest(), rec='';
+    if(!b || moves<b.moves || (moves===b.moves && seconds<b.seconds)){
+      setBest({moves:moves,seconds:seconds}); rec=b?'🎉 New personal best!':'⭐ First record saved!';
+    } else rec='Best so far: '+b.moves+' moves in '+fmt(b.seconds);
+    showBest();
+    document.getElementById('res').textContent=moves+' moves · '+fmt(seconds);
+    document.getElementById('record').textContent=rec;
+    document.getElementById('msg').textContent=moves<=40?'Amazing, what a sharp mind!':(moves<=80?'Great job, puzzle master!':'Solved! Try for fewer moves next time.');
+    setTimeout(function(){ overlay.classList.add('show'); confetti(); },650);
+  }
+
+  function confetti(){
+    var cols=['#f472b6','#facc15','#60a5fa','#34d399','#a78bfa','#fb923c'];
+    for(var i=0;i<70;i++){
+      var c=document.createElement('div'); c.className='conf';
+      c.style.left=Math.random()*100+'vw'; c.style.background=cols[i%cols.length];
+      c.style.animationDuration=(2+Math.random()*2.2)+'s'; c.style.animationDelay=(Math.random()*.6)+'s';
+      document.body.appendChild(c);
+      (function(c){ setTimeout(function(){ c.remove(); },5200); })(c);
+    }
+  }
+
+  function newGame(){
+    clearInterval(timer); started=false; won=false; moves=0; seconds=0;
+    overlay.classList.remove('show'); boardEl.classList.remove('locked');
+    for(var n=1;n<SIZE;n++) tiles[n].classList.remove('pop');
+    shuffle(); render(); showBest();
+  }
+
+  document.getElementById('restart').addEventListener('click',newGame);
+  document.getElementById('again').addEventListener('click',newGame);
+  newGame();
+})();
+</script>
+</body>
+</html>
